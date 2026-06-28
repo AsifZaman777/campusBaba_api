@@ -15,6 +15,7 @@ import expenseRoutes from "./expenseRoutes";
 import noticeRoutes from "./noticeRoutes";
 import dashboardRoutes from "./dashboardRoutes";
 import reportRoutes from "./reportRoutes";
+import chatbotRoutes from "./chatbotRoutes";
 
 const router = Router();
 
@@ -35,5 +36,7 @@ router.use("/expenses", expenseRoutes);
 router.use("/notices", noticeRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/reports", reportRoutes);
+router.use("/chatbot", chatbotRoutes);
 
 export default router;
+

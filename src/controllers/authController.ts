@@ -8,9 +8,10 @@ import { Employee } from "../models/Employee";
 import { asyncHandler } from "../middlewares/asyncHandler";
 import { AppError } from "../middlewares/errorHandler";
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || "your-secret-key-change-this-in-production";
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+import { env } from "../config/env";
+
+const JWT_SECRET = env.JWT_SECRET;
+const JWT_EXPIRES_IN = env.JWT_EXPIRES_IN || "7d";
 
 // Login
 export const login = asyncHandler(async (req: Request, res: Response) => {

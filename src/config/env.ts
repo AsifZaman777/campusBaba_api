@@ -11,6 +11,7 @@ const envSchema = z.object({
     .default("development"),
   JWT_SECRET: z.string().min(1),
   JWT_EXPIRES_IN: z.string().default("7d"),
+  GEMINI_API_KEY: z.string().min(1),
 });
 
 const parseEnv = () => {
