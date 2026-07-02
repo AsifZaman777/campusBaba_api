@@ -193,13 +193,13 @@ const chatFunctions = [
 
 // ── Function Execution (real MongoDB queries) ───────────────────────────────
 
-interface UserContext {
+export interface UserContext {
   role: string;
   referenceId: string;
   userId: string;
 }
 
-async function executeFunction(
+export async function executeFunction(
   name: string,
   args: any,
   userContext: UserContext,
@@ -478,7 +478,7 @@ async function executeFunction(
     }
 
     case "get_attendance_summary": {
-      const { month, year } = args;
+      const { month, year, student_name } = args;
       const startDate = new Date(year, month - 1, 1);
       const endDate = new Date(year, month, 0, 23, 59, 59);
 
@@ -493,6 +493,22 @@ async function executeFunction(
           parentId: userContext.referenceId,
         }).lean();
         matchFilter.studentId = { $in: children.map((c) => c._id) };
+      } else if (
+        (userContext.role === "admin" || userContext.role === "employee") &&
+        student_name
+      ) {
+        // Admin querying a specific student by name
+        const students = await Student.find({
+          $or: [
+            { firstName: { $regex: student_name, $options: "i" } },
+            { lastName: { $regex: student_name, $options: "i" } },
+          ],
+        })
+          .limit(5)
+          .lean();
+        if (students.length === 0)
+          return { error: `"${student_name}" নামে কোন শিক্ষার্থী পাওয়া যায়নি।` };
+        matchFilter.studentId = { $in: students.map((s) => s._id) };
       }
 
       const summary = await Attendance.aggregate([
@@ -505,7 +521,7 @@ async function executeFunction(
         },
       ]);
 
-      const result: any = { month, year };
+      const result: any = { month, year, studentName: student_name || null };
       let total = 0;
       summary.forEach((s) => {
         result[s._id] = s.count;
@@ -562,6 +578,7 @@ async function executeFunction(
     }
 
     case "get_student_payments": {
+      const { student_name } = args;
       let studentFilter: any = {};
 
       if (userContext.role === "student") {
@@ -572,9 +589,25 @@ async function executeFunction(
         }).lean();
         studentFilter = { studentId: { $in: children.map((c) => c._id) } };
       } else if (
-        userContext.role !== "admin" &&
-        userContext.role !== "employee"
+        userContext.role === "admin" ||
+        userContext.role === "employee"
       ) {
+        if (student_name) {
+          // Look up student by name
+          const students = await Student.find({
+            $or: [
+              { firstName: { $regex: student_name, $options: "i" } },
+              { lastName: { $regex: student_name, $options: "i" } },
+            ],
+          })
+            .limit(5)
+            .lean();
+          if (students.length === 0)
+            return { error: `"${student_name}" নামে কোন শিক্ষার্থী পাওয়া যায়নি।` };
+          studentFilter = { studentId: { $in: students.map((s) => s._id) } };
+        }
+        // If no student_name, admin sees all payments (no filter)
+      } else {
         return { error: "You don't have permission to view payment data." };
       }
 
